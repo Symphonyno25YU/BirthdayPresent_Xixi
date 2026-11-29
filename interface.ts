@@ -34,6 +34,10 @@ function picture(path: string, fallback: string) {
 function tree(withLetter = false) {
   return '<div class="tree" aria-label="圣诞树">' + (withLetter ? '<span class="letter" id="paper"></span><span class="env">✉</span>' : '') + '</div>';
 }
+function writtenLetter(paragraphs: string[], continued = false) {
+  const heading = continued ? '<p class="letter-continued">给21岁的夕夕 · 续</p>' : '<h2 class="letter-heading">给21岁的夕夕</h2>';
+  return '<section class="written-letter" aria-label="给21岁的夕夕的信">' + delayed([heading, ...paragraphs]) + '</section>';
+}
 function content() {
   switch (current) {
     case 1: return '<div class="cover">' + delayed([para('亲爱的奚曦：').replace('<p','<p class="salute"'), '<h1>祝你20岁生日快乐</h1>', '<div class="cake" role="img" aria-label="点着二十岁蜡烛的草莓生日蛋糕"><div class="plate"></div><div class="layer"></div><div class="icing"></div><i class="berry"></i><i class="berry b"></i><span class="candle">20</span><i class="spark">✧</i><i class="spark r">✧</i></div>']) + '</div>';
@@ -49,11 +53,28 @@ function content() {
     case 11: return delayed([title('距离我们上一次见面，'), para('已经'+number('96')+'天了。'), '<div class="snapshot">'+picture('reunion','我们的合照')+'</div>', para('好怀念我们一起吃烤匠，好怀念我们一起去洗浴中心玩双人成行！')]);
     case 12: return delayed([para('而距离我们相见只剩下'+number('17')+'天了！'), title('你有没有想我呢？'), '<div class="choices"><button class="primary" id="yes">想你了</button><button class="secondary" id="no">还好吧，不想</button></div>', '<p class="msg" id="message" role="status"></p>']);
     case 13: return delayed([title('那我们要一起做什么呢？'), wishSent ? tree(true) : form('<textarea id="wish" required placeholder="把想一起做的事写进信里……" aria-label="想一起做的事"></textarea>','把信挂上圣诞树')]);
-    default: return delayed([tree(true), title('我们圣诞节见！'), '<p class="finish">Merry Christmas, Xixi</p>', '<a id="share" hidden target="_blank" rel="noopener">把心愿分享给我 ↗</a>']);
+    case 14: return delayed([tree(true), title('我们圣诞节见！'), '<p class="finish">Merry Christmas, Xixi</p>', '<a id="share" hidden target="_blank" rel="noopener">把心愿分享给我 ↗</a>']);
+    case 15: return '<div class="letter-intro">' + delayed(['<span class="intro-envelope" aria-hidden="true">✉</span>', '<h1>在你21岁生日，<br>我有一些话想对你说</h1>']) + '</div>';
+    case 16: return writtenLetter([
+      para('过去的一年 我们终于见面了！在我长达三年的苦苦等待 无数次落泪和痛心后 我终于回国了 过了最有仪式感的一次生日！有你在的生日 真的完全不一样了！好幸福'),
+      para('蓦然回首 再去思考我们过去的点点滴滴 其实我想说很多感谢。'),
+      para('曾经的我养成了一种 觉得所有人际关系都不重要的习惯 因为那时候我六年级在america没有理解我的朋友'),
+      para('但是自从我们从和平精英打G港开始认识之后 而且这么多年我们依旧感情不淡 我觉得我原来有一个同频的朋友是这么开心的事情啊'),
+      para('我理解了 原来真正同频的好朋友根本不需要在一起天天出去玩 也可以一直心系彼此，也偶尔可以陪伴彼此，就算分别 再次见面的时候 仿佛熟悉的从未分开过')
+    ]);
+    case 17: return writtenLetter([
+      para('我可能不是一个有仪式感的人 因为我家人过节也是淡淡的 但是因为有你的存在 我突然期待每一次过节 每一次生日 每一次你给我的准备的惊喜 总是记得我随口说过的任何话 我说我喜欢吃辣条 你就真的毫不吝啬的给我买了那么多辣条（我真的吃不完啊喂！！！）'),
+      para('还有我说想要娃娃陪我 你真的就给我买了个公仔！'),
+      para('我的确是有些不善言辞 面对盛大的热情和细腻的友情的时候 也许会表现得不知所措，但是我真的想让你知道 有你在我身边给我充电 真是一件无比开心的事情啊！'),
+      para('也希望我的存在 能让你的生活感到一些不平凡！'),
+      para('生命的起伏有你陪伴何其有幸'),
+      '<p class="letter-signature">祝你生日快乐<br>龚攀懿</p>'
+    ], true);
+    default: return '';
   }
 }
 function allowed() {
-  return (current !== 9 || reportIndex === reportStats.length) && ![3,5,12,14].includes(current) && (current !== 13 || (wishSent && animationDone));
+  return (current !== 9 || reportIndex === reportStats.length) && ![3,5,12,17].includes(current) && (current !== 13 || (wishSent && animationDone));
 }
 function advance() {
   if (allowed()) go(current === 6 ? 8 : current + 1);
@@ -116,10 +137,10 @@ function render(focus = true) {
   clearTimeout(animationTimer);
   page.innerHTML = content();
   main.scrollTop = 0;
-  element('folio').textContent = String(current).padStart(2,'0') + ' / 14';
+  element('folio').textContent = String(current).padStart(2,'0') + ' / 17';
   back.hidden = historyPages.length === 0;
-  next.hidden = !allowed() && current !== 14;
-  next.textContent = current === 1 ? '↑　请向上滑翻页' : current === 14 ? '再看一次 ↺' : '↑　下一页';
+  next.hidden = !allowed() && current !== 17;
+  next.textContent = current === 1 ? '↑　请向上滑翻页' : current === 17 ? '再看一次 ↺' : '↑　下一页';
   if (focus) page.focus({preventScroll:true});
   for (const img of page.querySelectorAll<HTMLImageElement>('img[data-src]')) {
     img.onload = () => { img.hidden = false; (img.previousElementSibling as HTMLElement).hidden = true; };
@@ -183,7 +204,7 @@ element('book').addEventListener('click', e => {
   else revealReportStat();
 });
 next.onclick = () => buttonAction(next, () => {
-  if (current === 14) { historyPages = []; current = 1; render(); } else advance();
+  if (current === 17) { historyPages = []; current = 1; render(); } else advance();
 });
 back.onclick = () => buttonAction(back, previous);
 document.addEventListener('keydown', e => {
