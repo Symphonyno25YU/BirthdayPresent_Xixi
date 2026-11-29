@@ -221,7 +221,7 @@ document.addEventListener('keydown', e => {
   }
 });
 const edgeTolerance = 12, swipeDistance = 40;
-let startY = 0, startX = 0, lastY = 0, lastX = 0, fromTop = false, fromBottom = false, ignoreTouch = false, touchHandled = false, suppressTouchClick = false;
+let startY = 0, startX = 0, lastY = 0, lastX = 0, fromTop = false, fromBottom = false, ignoreTouch = false, touchHandled = false, suppressTouchClick = false, scrollableAtStart = false;
 const book = element('book');
 book.addEventListener('touchstart', e => {
   const touch = e.touches[0];
@@ -229,7 +229,10 @@ book.addEventListener('touchstart', e => {
   if (!touch) { ignoreTouch = true; return; }
   startY = lastY = touch.clientY; startX = lastX = touch.clientX;
   touchHandled = false;
-  ignoreTouch = e.touches.length !== 1 || !(target instanceof Element) || !!target.closest('input,textarea,a');
+  ignoreTouch = e.touches.length !== 1 || !(target instanceof Element) || !!target.closest('input,textarea,button,a');
+  scrollableAtStart = main.classList.contains('is-scrollable');
+  const maxScroll = Math.max(0, main.scrollHeight-main.clientHeight);
+  main.scrollTop = Math.max(0, Math.min(main.scrollTop, maxScroll));
   fromTop = main.scrollTop <= edgeTolerance;
   fromBottom = main.scrollHeight-main.clientHeight-main.scrollTop <= edgeTolerance;
 }, {passive:true});
@@ -239,7 +242,8 @@ book.addEventListener('touchmove', e => {
   lastY = touch.clientY; lastX = touch.clientX;
   const dy = lastY-startY;
   const dx = lastX-startX;
-  if (Math.abs(dy) <= Math.abs(dx) || Math.abs(dy) < 8) return;
+  if (!scrollableAtStart) { e.preventDefault(); return; }
+  if (Math.abs(dy) <= Math.abs(dx)) return;
   if ((dy < 0 && fromBottom) || (dy > 0 && fromTop)) e.preventDefault();
 }, {passive:false});
 function finishTouchSwipe() {
