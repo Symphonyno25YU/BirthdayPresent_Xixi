@@ -122,6 +122,7 @@ function revealReportStat() {
   unit.textContent = '次';
   card.append(text, value, unit);
   element('report-stats').append(card);
+  requestAnimationFrame(updateTouchScrolling);
   reportIndex += 1;
   const prompt = element<HTMLButtonElement>('show-report');
   if (reportIndex === reportStats.length) {
@@ -133,17 +134,22 @@ function revealReportStat() {
     prompt.textContent = '揭晓下一项（' + reportIndex + ' / ' + reportStats.length + '）';
   }
 }
+function updateTouchScrolling() {
+  main.classList.toggle('is-scrollable', main.scrollHeight > main.clientHeight + 4);
+}
 function render(focus = true) {
   clearTimeout(animationTimer);
   page.innerHTML = content();
   main.scrollTop = 0;
+  main.classList.remove('is-scrollable');
+  requestAnimationFrame(updateTouchScrolling);
   element('folio').textContent = String(current).padStart(2,'0') + ' / 17';
   back.hidden = historyPages.length === 0;
   next.hidden = !allowed() && current !== 17;
   next.textContent = current === 1 ? '↑　请向上滑翻页' : current === 17 ? '再看一次 ↺' : '↑　下一页';
   if (focus) page.focus({preventScroll:true});
   for (const img of page.querySelectorAll<HTMLImageElement>('img[data-src]')) {
-    img.onload = () => { img.hidden = false; (img.previousElementSibling as HTMLElement).hidden = true; };
+    img.onload = () => { img.hidden = false; (img.previousElementSibling as HTMLElement).hidden = true; updateTouchScrolling(); };
     if (img.closest('.photos')) {
       const stack = img.closest('.photos')!;
       img.onload = () => {
@@ -151,6 +157,7 @@ function render(focus = true) {
         (img.previousElementSibling as HTMLElement).hidden = true;
         img.parentElement!.classList.add('loaded');
         stack.classList.add('has-images');
+        updateTouchScrolling();
       };
     }
     img.src = img.dataset.src!;
@@ -213,15 +220,50 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); if (['ArrowDown','PageDown'].includes(e.key)) advance(); else previous();
   }
 });
-let startY = 0, startX = 0, fromTop = false, fromBottom = false, ignoreTouch = false;
-main.addEventListener('touchstart', e => {
-  startY = e.touches[0].clientY; startX = e.touches[0].clientX;
-  ignoreTouch = e.touches.length !== 1 || !!(e.target as HTMLElement).closest('input,textarea,button,a');
-  fromTop = main.scrollTop <= 2; fromBottom = main.scrollHeight-main.clientHeight-main.scrollTop <= 2;
+const edgeTolerance = 12, swipeDistance = 40;
+let startY = 0, startX = 0, lastY = 0, lastX = 0, fromTop = false, fromBottom = false, ignoreTouch = false, touchHandled = false, suppressTouchClick = false;
+const book = element('book');
+book.addEventListener('touchstart', e => {
+  const touch = e.touches[0];
+  const target = e.target;
+  if (!touch) { ignoreTouch = true; return; }
+  startY = lastY = touch.clientY; startX = lastX = touch.clientX;
+  touchHandled = false;
+  ignoreTouch = e.touches.length !== 1 || !(target instanceof Element) || !!target.closest('input,textarea,a');
+  fromTop = main.scrollTop <= edgeTolerance;
+  fromBottom = main.scrollHeight-main.clientHeight-main.scrollTop <= edgeTolerance;
 }, {passive:true});
-main.addEventListener('touchend', e => {
-  const dy = e.changedTouches[0].clientY-startY;
-  if (ignoreTouch || Math.abs(dy)<55 || Math.abs(dy)<Math.abs(e.changedTouches[0].clientX-startX)) return;
-  if (dy<0 && fromBottom) advance(); else if (dy>0 && fromTop) previous();
+book.addEventListener('touchmove', e => {
+  const touch = e.touches[0];
+  if (ignoreTouch || !touch || e.touches.length !== 1) return;
+  lastY = touch.clientY; lastX = touch.clientX;
+  const dy = lastY-startY;
+  const dx = lastX-startX;
+  if (Math.abs(dy) <= Math.abs(dx) || Math.abs(dy) < 8) return;
+  if ((dy < 0 && fromBottom) || (dy > 0 && fromTop)) e.preventDefault();
+}, {passive:false});
+function finishTouchSwipe() {
+  if (ignoreTouch || touchHandled) return;
+  const dy = lastY-startY;
+  const dx = lastX-startX;
+  if (Math.abs(dy)<swipeDistance || Math.abs(dy)<Math.abs(dx)) return;
+  touchHandled = true;
+  if (dy<0 && fromBottom) advance();
+  else if (dy>0 && fromTop) previous();
+  else return;
+  suppressTouchClick = true;
+  window.setTimeout(() => { suppressTouchClick = false; }, 450);
+}
+book.addEventListener('touchend', e => {
+  const touch = e.changedTouches[0];
+  if (touch) { lastY = touch.clientY; lastX = touch.clientX; }
+  finishTouchSwipe();
 }, {passive:true});
+book.addEventListener('touchcancel', finishTouchSwipe, {passive:true});
+book.addEventListener('click', e => {
+  if (!suppressTouchClick) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  suppressTouchClick = false;
+}, true);
 render(false);
